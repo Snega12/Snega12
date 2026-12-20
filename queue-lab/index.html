@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queue Lab · Snega Thiyagarajan</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172842;--muted:#50617a;--line:#dbe3ec;--blue:#244ecc;--paper:#f5f7fa}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main,header{width:min(1060px,92%);margin:auto}
+header,.row,.tools,.brand,.key,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--line);font-size:14px}
+a{color:var(--blue);text-underline-offset:4px}
+.brand{font-weight:750;font-size:19px;letter-spacing:-.5px;gap:9px}
+.brand i{display:block;width:28px;height:26px;background:linear-gradient(90deg,#224cc6 25%,transparent 25% 37%,#189b88 37% 62%,transparent 62% 74%,#fca64b 74%);clip-path:polygon(0 0,25% 0,25% 38%,68% 38%,68% 16%,100% 16%,100% 100%,0 100%)}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.05em;line-height:1.14;margin:32px 0 10px}h2{font-size:20px;letter-spacing:-.5px}
+p,small,footer{color:var(--muted)}.lead{max-width:760px;font-size:17px}
+.tools{margin:24px 0 15px;justify-content:space-between}
+button,input,select{color:inherit;font:inherit;accent-color:var(--blue)}
+button,select,input[type=number]{background:white;border:1px solid #bdcadb;border-radius:8px;padding:9px 13px;min-height:40px;font-size:14px;font-weight:600}
+button,select,input[type=range]{cursor:pointer}
+button:hover,select:hover{border-color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #4986fa;outline-offset:3px}
+#play{background:var(--blue);color:white;border-color:var(--blue);min-width:100px}
+section,details{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(14px,3vw,30px)}
+.key{font-size:14px;gap:18px;margin:12px 0 22px}
+.key span{display:flex;align-items:center;gap:6px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:4px}
+.lane{display:grid;grid-template-columns:150px 1fr 108px;gap:20px;align-items:center;margin-top:18px}
+.lane b{font-size:16px;display:block}
+.lane small{font-size:13px}
+.track{height:58px;position:relative;background:repeating-linear-gradient(125deg,#fafbfd 0 5px,#edf1f6 5px 7px);border-radius:8px}
+.block{position:absolute;height:100%;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px white;border-radius:7px;font-weight:750;overflow:hidden}
+.future{background:color-mix(in srgb,var(--tone) 40%,white)!important}.current{outline:2px solid var(--ink);outline-offset:1px;z-index:1}
+.cursor{position:absolute;top:-6px;bottom:-6px;border-left:2px solid var(--ink);z-index:2;pointer-events:none}
+.cursor:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink);position:absolute;left:-5px;top:-2px}
+.stat{text-align:right;font-variant-numeric:tabular-nums}
+#scrub{width:100%;margin:0;height:26px}.ruler{position:relative;height:16px;display:flex;justify-content:space-between;font:12px ui-monospace,monospace;color:var(--muted)}
+#clock{font:600 14px ui-monospace,monospace;color:var(--blue)}
+.insight{margin-top:20px;padding:16px 18px;background:#edf3ff;border-radius:10px;color:#183987;font-size:15px}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700}details p{margin:12px 0;font-size:15px}
+table{border-collapse:collapse;width:100%;margin-top:14px;text-align:left;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 4px}
+th{color:var(--muted);font-weight:600}td input[type=number]{width:72px;padding:5px 8px;min-height:34px;font-variant-numeric:tabular-nums}
+td .dot{margin-right:8px}footer{margin:24px 0 40px;font-size:14px}
+@media(max-width:690px){
+ .lane{grid-template-columns:1fr auto;gap:8px;margin-top:20px}
+ .track,.scale{grid-column:1/-1;grid-row:2}
+ .lane b,.lane small{display:inline}.lane small{margin-left:6px}
+ .lane .desc small{display:block;margin:0}
+ .track{height:48px}.key{gap:9px 15px;margin-bottom:12px}
+ .controls{gap:7px}.tools select{width:100%}.spacer{display:none}
+ th,td{padding:6px 1px}td input[type=number]{width:55px}td .dot{display:none}
+ .block{font-size:12px}.lead{font-size:16px}.stat small{display:block}
+}
+</style>
+</head>
+<body>
+<header><div class="brand"><i aria-hidden="true"></i>Queue Lab</div><a href="https://github.com/Snega12">Snega Thiyagarajan ↗</a></header>
+<main>
+<h1>Who gets the next turn?</h1>
+<p class="lead">Six tasks share one permit. Compare how three rules choose the next task when the permit is released. Once a task starts, it runs to completion.</p>
+<div class="tools">
+<select id="scenario" aria-label="Workload">
+<option value="urgent">Late arrival · urgent task</option>
+<option value="aging">Long wait · priority aging</option>
+<option value="tie">Same priority · arrival order</option>
+</select>
+<div class="controls">
+<button id="play">▶ Play</button><button id="step">Step +1</button><button id="reset">Reset</button>
+</div></div>
+<section aria-label="Timeline comparison">
+<div class="row"><h2>Execution timeline</h2><output id="clock"></output></div>
+<div class="key" id="key"></div>
+<div id="lanes"></div>
+<div class="lane"><span class="spacer"></span><div class="scale"><input type="range" id="scrub" min="0" value="0" aria-label="Move through time"><div class="ruler" id="ruler"></div></div><span class="spacer"></span></div>
+<p class="insight" id="insight" aria-live="polite"></p>
+</section>
+<details open>
+<summary>Edit the workload</summary>
+<p>Change an arrival time, duration or priority to recalculate all three timelines. A smaller priority number wins. Times are in ticks.</p>
+<table><thead><tr><th>Task</th><th>Arrival</th><th>Duration</th><th>Priority</th></tr></thead><tbody id="workload"></tbody></table>
+</details>
+<details><summary>How the simulation works</summary>
+<p><b>FIFO</b> picks the earliest arrival. <b>Priority</b> picks the smallest priority number. <b>Aging</b> improves a waiting task’s priority by one every two ticks, down to a minimum of zero. Ties go to the earliest arrival, then alphabetical order.</p>
+<p>Each bar shows when a task holds the permit. Faded bars show future work. Stripes mark idle time. Wait is the time from arrival until the task starts. Mean wait covers the complete schedule, including future tasks.</p>
+<p>This is a discrete-event model inspired by my <a href="https://github.com/Snega12/priority-based-implementation-in-semaphore/blob/master/kernel/locking/priority_queue.c">C priority queue experiment</a>. Aging is an additional policy for comparison. The times are simulated, independent of kernel performance.</p>
+</details>
+<footer>Built for exploring concurrency · Runs entirely in your browser</footer>
+</main>
+<script id="model">
+const presets = {
+  urgent: [[0,4,4],[1,4,6],[2,3,5],[3,2,1],[5,2,3],[7,1,2]],
+  aging:  [[0,4,2],[1,2,4],[2,3,2],[4,3,2],[6,2,2],[8,2,2]],
+  tie:    [[0,3,3],[2,2,3],[1,4,3],[1,2,3],[4,2,3],[5,3,3]]
+};
+const names = ['Index','Export','Sync','Alert','Cache','Log'];
+const policies = ['FIFO','Priority','Aging'];
+function schedule(rows, policy) {
+  const waiting = rows.map(([arrival, duration, priority], id) =>
+    ({id, arrival, duration, priority}));
+  const timeline = [];
+  let time = 0;
+  while (waiting.length) {
+    time = Math.max(time, Math.min(...waiting.map(t => t.arrival)));
+    const score = t => {
+      if (policy === 'FIFO') return t.arrival;
+      if (policy === 'Priority') return t.priority;
+      return Math.max(0, t.priority - Math.floor((time - t.arrival) / 2));
+    };
+    const [next] = waiting.filter(t => t.arrival <= time)
+      .sort((a,b) => score(a)-score(b) || a.arrival-b.arrival || a.id-b.id);
+    waiting.splice(waiting.indexOf(next), 1);
+    timeline.push({...next, start:time, end:time+next.duration, wait:time-next.arrival});
+    time += next.duration;
+  }
+  return timeline;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const colors = ['#a8c6ff','#a3e3d0','#d1bef8','#ffb35c','#f7b8cb','#b9dce9'];
+const letter = i => 'ABCDEF'[i];
+const dot = i => '<i class="dot" style="background:'+colors[i]+'"></i>';
+const title = i => letter(i)+' · '+names[i];
+const fields = ['arrival','duration','priority'];
+const limits = [[0,12],[1,6],[1,9]];
+let rows, runs, end, tick, timer;
+function load() {
+  // Finish any pending edit before replacing the current workload.
+  if ($('workload').contains(document.activeElement)) document.activeElement.blur();
+  rows = presets[$('scenario').value].map(row => [...row]);
+  $('workload').innerHTML = rows.map((row,i) => '<tr><td>'+dot(i)+title(i)+'</td>'+
+    row.map((value,j) => '<td><input type="number" required aria-label="'+names[i]+' '+fields[j]+
+      '" min="'+limits[j][0]+'" max="'+limits[j][1]+'" value="'+value+'"></td>').join('')+'</tr>').join('');
+  calculate();
+}
+function calculate() {
+  pause();
+  runs = policies.map(p => schedule(rows,p));
+  end = Math.max(...runs.map(run => run.at(-1).end));
+  tick = runs[0][0].end;
+  $('scrub').max = end;
+  $('ruler').innerHTML = [0,1,2,3,4].map(n => '<span style="position:absolute;left:'+100*Math.round(end*n/4)/end+'%;transform:translateX(-50%)">'+Math.round(end*n/4)+'</span>').join('');
+  const target = $('scenario').value === 'aging' ? 1 : 3;
+  const waits = runs.map(run => run.find(t => t.id === target).wait);
+  $('insight').textContent = names[target]+' ('+letter(target)+') waits '+waits[0]+(waits[0] === 1 ? ' tick' : ' ticks')+' with FIFO, '+
+    waits[1]+' with priority and '+waits[2]+' with aging. '+
+    (waits.every(w => w === waits[0]) ? 'All three rules give this task the same start time.' :
+     'Compare its position with the tasks that arrived before it.');
+  draw();
+}
+function draw() {
+  $('clock').textContent = 'Tick '+tick+' / '+end;
+  $('scrub').value = tick;
+  $('step').disabled = tick >= end;
+  $('play').textContent = timer ? 'Ⅱ Pause' : tick === end ? '↻ Replay' : '▶ Play';
+  $('lanes').innerHTML = runs.map((run,i) => {
+    const active = run.find(t => t.start <= tick && tick < t.end);
+    const status = active ? title(active.id) : tick >= run.at(-1).end ? 'Complete' : 'Idle';
+    const mean = (run.reduce((sum,t) => sum+t.wait,0)/run.length).toFixed(1);
+    const bars = run.map(t => {
+      const info = title(t.id)+', ticks '+t.start+'–'+t.end+', wait '+t.wait;
+      const state = t.start > tick ? 'future' : active === t ? 'current' : '';
+      return '<span class="block '+state+'" role="img" aria-label="'+info+'" title="'+info+
+        '" style="left:'+100*t.start/end+'%;width:'+100*t.duration/end+'%;background:var(--tone);--tone:'+
+        colors[t.id]+'">'+letter(t.id)+'</span>';
+    });
+    return '<div class="lane"><div class="desc"><b>'+policies[i]+'</b><small>'+status+
+      '</small></div><div class="track">'+bars.join('')+'<i class="cursor" style="left:'+100*tick/end+
+      '%"></i></div><div class="stat"><b>'+mean+'</b><small>Mean wait</small></div></div>';
+  }).join('');
+}
+function pause() {clearInterval(timer);timer = null}
+function advance() {tick = Math.min(end,tick+1); if (tick === end) pause();draw()}
+$('play').onclick = () => {
+  if (timer) pause();
+  else {if (tick === end) tick = 0; timer = setInterval(advance,720)}
+  draw();
+};
+$('step').onclick = () => {pause();advance()};
+$('reset').onclick = () => {pause();tick=0;draw()};
+$('scrub').oninput = e => {pause();tick=Number(e.target.value);draw()};
+$('scenario').onchange = load;
+function edit(e) {
+  const input = e.target;
+  const i = input.closest('tr').sectionRowIndex, j = input.closest('td').cellIndex-1;
+  if (!input.validity.valid) {
+    if (e.type === 'focusout') input.value = rows[i][j];
+    return;
+  }
+  if (e.type === 'focusout' || rows[i][j] === input.valueAsNumber) return;
+  rows[i][j] = input.valueAsNumber;
+  calculate();
+}
+$('workload').addEventListener('input',edit);
+$('workload').addEventListener('focusout',edit);
+$('key').innerHTML = names.map((name,i) => '<span>'+dot(i)+title(i)+'</span>').join('');
+load();
+</script>
+</body>
+</html>
