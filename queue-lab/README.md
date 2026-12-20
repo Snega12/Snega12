@@ -2,9 +2,13 @@
 
 A single permit is shared by six tasks. Change the workload and compare three non-preemptive scheduling policies against the same arrivals.
 
-**[Try the live demo](https://snega12.github.io/Snega12/queue-lab/)** or [download the standalone demo](https://github.com/Snega12/Snega12/raw/refs/heads/main/queue-lab/index.html) and open it in a browser. No installation, network access or build step is needed.
+## Interactive demo
 
-![Animated comparison of the six tasks under FIFO, fixed priority and aging](demo.gif)
+[![Open Queue Lab to compare FIFO, fixed priority and aging](demo.gif)](https://snega12.github.io/Snega12/queue-lab/)
+
+**[▶ Launch Queue Lab](https://snega12.github.io/Snega12/queue-lab/)** · [Download for offline use](https://github.com/Snega12/Snega12/raw/refs/heads/main/queue-lab/index.html)
+
+Click the animation to open the simulator. You can also open the downloaded HTML file in a browser without installing anything.
 
 ## Try three experiments
 
